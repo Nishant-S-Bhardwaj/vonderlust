@@ -45,11 +45,9 @@ corsOrigins: ""
 # add one for a cloud load balancer in front of Envoy). Used for rate limiting.
 trustedProxyHops: 2
 
-gateway:
-  name: envoy-gateway
-  namespace: ""
-  sectionName: ""
-  hostname: vonderlust.local
+ingress:
+  className: traefik
+  hostname: vonderlust-lab-alb-1984236035.ap-south-1.elb.amazonaws.com
 
 podDisruptionBudget:
   enabled: false

@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "vonderlust.fullname" . }}
+  labels:
+    {{- include "vonderlust.labels" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className | quote }}
+  rules:
+    - host: {{ required "Set ingress.hostname to the hostname used to access Vonderlust" .Values.ingress.hostname | quote }}
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "vonderlust.componentName" (list $ "post-service") }}
+                port:
+                  number: {{ .Values.postService.port }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "vonderlust.componentName" (list $ "frontend") }}
+                port:
+                  number: {{ .Values.frontend.port }}

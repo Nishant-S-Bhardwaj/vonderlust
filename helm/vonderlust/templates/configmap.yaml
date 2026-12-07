@@ -6,7 +6,7 @@ metadata:
     {{- include "vonderlust.labels" . | nindent 4 }}
 data:
   DJANGO_DEBUG: "false"
-  DJANGO_ALLOWED_HOSTS: {{ printf "%s,localhost" .Values.gateway.hostname | quote }}
+  DJANGO_ALLOWED_HOSTS: {{ printf "%s,localhost" .Values.ingress.hostname | quote }}
   API_BASE_URL: "/api"
 ---
 apiVersion: v1
