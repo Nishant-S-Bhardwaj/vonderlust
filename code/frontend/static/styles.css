@@ -87,20 +87,6 @@ main {
 .post-user { display: flex; align-items: center; gap: 9px; font-size: 14px; }
 .post-avatar { width: 32px; height: 32px; border-radius: 50%; background: #8a9da8; }
 .post-user small { display: block; color: #737373; font-size: 12px; }
-.post-media {
-  width: 100%;
-  aspect-ratio: 1;
-  border: 1px solid #dbdbdb;
-  border-radius: 3px;
-  background: #000;
-  overflow: hidden;
-}
-.post-media.carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
-.slide { flex: 0 0 100%; height: 100%; scroll-snap-align: start; }
-.slide img, .slide video { display: block; width: 100%; height: 100%; object-fit: cover; }
-.slide video { object-fit: contain; }
-.slide-count { margin: 6px 0 0; color: #737373; font-size: 12px; text-align: center; }
-.media-missing { display: grid; height: 100%; place-items: center; color: #aaa; }
 .post-actions { height: 42px; display: flex; align-items: center; justify-content: space-between; }
 .post-actions div { display: flex; gap: 12px; }
 .action { border: 0; background: transparent; font-size: 24px; cursor: pointer; }
@@ -125,24 +111,22 @@ main {
 }
 .grid-card {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
   border: 0;
-  padding: 0;
-  background: #eee;
+  padding: 14px;
+  background: #f5f5f5;
   cursor: pointer;
+  text-align: left;
 }
-.grid-card img, .grid-card video { display: block; width: 100%; height: 100%; object-fit: cover; }
-.video-badge {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  color: #fff;
-  font-size: 14px;
-  text-shadow: 0 1px 3px rgba(0,0,0,.6);
-  pointer-events: none;
-}
+.grid-card-location { color: #262626; font-size: 14px; font-weight: 700; }
+.grid-card-caption { display: -webkit-box; overflow: hidden; color: #737373; font-size: 13px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
 .empty-state { grid-column: 1 / -1; max-width: 620px; margin: 40px auto; color: #737373; text-align: center; }
 .profile-header { max-width: 620px; display: flex; align-items: center; gap: 24px; margin: 20px auto 40px; }
 .profile-avatar { display: grid; width: 110px; height: 110px; border-radius: 50%; place-items: center; background: #d8e7ec; font-size: 28px; }
@@ -166,7 +150,7 @@ main {
 .close { position: absolute; right: 14px; top: 8px; border: 0; background: transparent; font-size: 26px; cursor: pointer; }
 .eyebrow { color: #0095f6; font-size: 12px; font-weight: 700; text-transform: uppercase; }
 #unlock-details { line-height: 1.9; }
-.pay-button { width: 100%; border: 0; border-radius: 8px; background: #0095f6; color: #fff; padding: 12px; font-weight: 700; cursor: pointer; }
+.primary-button { width: 100%; border: 0; border-radius: 8px; background: #0095f6; color: #fff; padding: 12px; font-weight: 700; cursor: pointer; }
 
 .secondary-button {
   display: block;
@@ -182,7 +166,7 @@ main {
 
 .create-form { display: grid; gap: 16px; max-width: 520px; margin: 20px auto; }
 .create-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
-.create-form input:not([type=file]), .create-form textarea {
+.create-form input, .create-form textarea {
   width: 100%;
   border: 1px solid #dbdbdb;
   border-radius: 8px;
@@ -191,35 +175,7 @@ main {
   font: inherit;
   font-weight: 400;
 }
-.dropzone {
-  place-items: center;
-  min-height: 120px;
-  border: 2px dashed #c7c7c7;
-  border-radius: 12px;
-  background: #fafafa;
-  text-align: center;
-  cursor: pointer;
-}
-.dropzone:hover { border-color: #0095f6; }
-.dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.dropzone small { color: #737373; font-weight: 400; }
-.previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
-.preview { position: relative; margin: 0; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: #eee; }
-.preview img, .preview video { width: 100%; height: 100%; object-fit: cover; }
-.preview progress { position: absolute; left: 6px; right: 6px; bottom: 6px; width: calc(100% - 12px); height: 6px; }
-.remove-file {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(0,0,0,.6);
-  color: #fff;
-  cursor: pointer;
-}
-.pay-button:disabled { opacity: .6; cursor: progress; }
+.primary-button:disabled { opacity: .6; cursor: progress; }
 .form-status { min-height: 1.2em; margin: 0; font-size: 14px; }
 .form-status.error { color: #c62828; }
 .form-status.ok { color: #2e7d32; }

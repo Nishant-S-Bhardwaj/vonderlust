@@ -1,23 +1,16 @@
 """Post service HTTP API (behind the gateway at /api)."""
-import logging
 import re
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
-from vonderlust_common import events
 from vonderlust_common.cache import Cache
 from vonderlust_common.config import client_ip, configure_logging, env, env_int, env_list
 from vonderlust_common.db import make_engine, ping
 
-from .lifecycle import after_status_change, publish_best_effort
 from .repository import PostRepository
 
-log = logging.getLogger(__name__)
-
 USERNAME_RE = re.compile(r"^[a-z0-9._]{3,30}$")
-MEDIA_ID_RE = re.compile(r"^[0-9a-f]{32}$")
-MAX_MEDIA_PER_POST = 10
 
 STORIES = [
     {"name": "aarav.trails", "place": "Manali", "image": "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=120&h=120&fit=crop"},
@@ -32,7 +25,7 @@ POST_TTL = 30
 STORIES_TTL = 300
 
 
-def create_app(engine=None, cache=None, publisher=None):
+def create_app(engine=None, cache=None):
     configure_logging("post-service")
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
@@ -42,9 +35,7 @@ def create_app(engine=None, cache=None, publisher=None):
 
     engine = engine or make_engine(env("DATABASE_URL", "sqlite:///posts.db"))
     cache = cache or Cache.from_url(env("REDIS_URL"), prefix="posts")
-    if publisher is None and env("RABBITMQ_URL"):
-        publisher = events.EventPublisher(env("RABBITMQ_URL"), source="post-service")
-    repo = PostRepository(engine, env("MEDIA_URL_TEMPLATE", "/api/media/{id}/content"))
+    repo = PostRepository(engine)
     post_rate_limit = env_int("POST_RATE_LIMIT_PER_HOUR", 30)
 
     app.extensions["repo"] = repo
@@ -72,7 +63,6 @@ def create_app(engine=None, cache=None, publisher=None):
         except Exception:  # noqa: BLE001
             checks["database"] = "down"
         checks["redis"] = "ok" if cache.ping() else "degraded"
-        checks["rabbitmq"] = "ok" if publisher is not None and publisher.ping() else "degraded"
         status = 200 if checks["database"] == "ok" else 503
         return jsonify({"status": "ok" if status == 200 else "down", "checks": checks}), status
 
@@ -110,9 +100,7 @@ def create_app(engine=None, cache=None, publisher=None):
             post = repo.get(post_id)
             if post is None:
                 return error("Post not found", 404)
-            # Don't cache in-progress posts: the creator polls them for status changes.
-            if post["status"] != "processing":
-                cache.set_json(f"post:{post_id}", post, POST_TTL)
+            cache.set_json(f"post:{post_id}", post, POST_TTL)
         return jsonify(post)
 
     # ---------- writes ----------
@@ -125,7 +113,6 @@ def create_app(engine=None, cache=None, publisher=None):
         username = str(body.get("username", "")).strip().lower()
         location = " ".join(str(body.get("location", "")).split())
         caption = str(body.get("caption", "")).strip()
-        media_ids = body.get("mediaIds")
 
         if not USERNAME_RE.match(username):
             return error("Username must be 3-30 characters: a-z, 0-9, dot or underscore", 400)
@@ -133,19 +120,12 @@ def create_app(engine=None, cache=None, publisher=None):
             return error("Location must be 80 characters or fewer", 400)
         if len(caption) > 2200:
             return error("Caption must be 2,200 characters or fewer", 400)
-        if (
-            not isinstance(media_ids, list)
-            or not 1 <= len(media_ids) <= MAX_MEDIA_PER_POST
-            or len(set(media_ids)) != len(media_ids)
-            or not all(isinstance(m, str) and MEDIA_ID_RE.match(m) for m in media_ids)
-        ):
-            return error(f"Attach between 1 and {MAX_MEDIA_PER_POST} uploaded photos or videos", 400)
 
-        post_id = repo.create(username, location, caption, media_ids)
-        # Media may already be validated (events can arrive before the post exists).
-        after_status_change(cache, publisher, post_id, repo.recompute_status(post_id))
-        publish_best_effort(publisher, events.POST_CREATED, {"postId": post_id, "username": username, "mediaIds": media_ids})
-        return jsonify(repo.get(post_id)), 202
+        post_id = repo.create(username, location, caption)
+        cache.bump("feed")
+        post = repo.get(post_id)
+        cache.set_json(f"post:{post_id}", post, POST_TTL)
+        return jsonify(post), 201
 
     @app.post("/api/posts/<int:post_id>/like")
     def like(post_id):

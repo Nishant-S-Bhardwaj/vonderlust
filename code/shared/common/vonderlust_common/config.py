@@ -24,8 +24,6 @@ def configure_logging(service):
         level=level,
         format=f"%(asctime)s %(levelname)s {service} %(name)s: %(message)s",
     )
-    # pika is very chatty at INFO.
-    logging.getLogger("pika").setLevel(logging.WARNING)
 
 
 def client_ip(request):

@@ -49,19 +49,13 @@
             <input id="create-username" name="username" required minlength="3" maxlength="30"
                    pattern="[a-z0-9._]{3,30}" placeholder="e.g. meera.goes" autocomplete="username" />
           </label>
-          <label class="dropzone" id="dropzone">
-            <input id="create-files" type="file" multiple
-                   accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime" />
-            <span><strong>Choose photos or videos</strong><br /><small id="limits-hint">Up to 10 files</small></span>
-          </label>
-          <div id="create-previews" class="previews"></div>
           <label>Location
             <input id="create-location" name="location" maxlength="80" placeholder="Where was this?" />
           </label>
           <label>Caption
             <textarea id="create-caption" name="caption" maxlength="2200" rows="3" placeholder="Tell travellers about it"></textarea>
           </label>
-          <button id="create-submit" class="pay-button" type="submit">Share</button>
+          <button id="create-submit" class="primary-button" type="submit">Share</button>
           <p id="create-status" class="form-status" role="status" aria-live="polite"></p>
         </form>
       </section>

@@ -29,8 +29,6 @@ jobs:
             dockerfile: code/frontend/Dockerfile
           - name: post-service
             dockerfile: code/backend/post-service/Dockerfile
-          - name: media-service
-            dockerfile: code/backend/media-service/Dockerfile
 
     steps:
       - name: Checkout code

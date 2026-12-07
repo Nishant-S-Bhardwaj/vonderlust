@@ -1,5 +1,5 @@
 # Build from the repository root:
-#   docker build -f post-service/Dockerfile -t vonderlust-post-service .
+#   docker build -f code/backend/post-service/Dockerfile -t vonderlust-post-service code
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

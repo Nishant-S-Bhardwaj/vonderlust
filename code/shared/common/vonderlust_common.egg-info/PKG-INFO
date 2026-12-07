@@ -1,0 +1,8 @@
+Metadata-Version: 2.4
+Name: vonderlust-common
+Version: 1.0.0
+Summary: Shared config, database and cache helpers for Vonderlust services
+Requires-Python: >=3.11
+Requires-Dist: SQLAlchemy<2.1,>=2.0
+Requires-Dist: psycopg[binary]<4,>=3.2
+Requires-Dist: redis<7,>=5.2

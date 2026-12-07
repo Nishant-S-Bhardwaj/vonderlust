@@ -2,9 +2,6 @@
 
 const CONFIG = JSON.parse(document.getElementById("app-config").textContent);
 const API = CONFIG.apiBase || "/api";
-const MAX_FILES = 10;
-const POLL_INTERVAL_MS = 1500;
-const POLL_TIMEOUT_MS = 120000;
 
 // ---------- small helpers ----------
 
@@ -22,7 +19,6 @@ const store = {
 const liked = new Set(store.get("liked", []));
 const saved = new Set(store.get("saved", []));
 const postsById = new Map();
-let uploadLimits = null;
 let nextCursor = null;
 
 class ApiError extends Error {
@@ -67,27 +63,11 @@ function toast(message) {
   toastTimer = setTimeout(() => { element.hidden = true; }, 4000);
 }
 
-function formatBytes(bytes) {
-  return bytes >= 1048576 ? `${Math.round(bytes / 1048576)} MB` : `${Math.round(bytes / 1024)} KB`;
-}
-
 // ---------- rendering ----------
-
-function mediaElement(item, { thumb = false } = {}) {
-  const src = escapeHtml(safeUrl(item.url));
-  if (!src) return '<div class="media-missing">Processing…</div>';
-  if (item.kind === "video") {
-    return thumb
-      ? `<video src="${src}#t=0.5" preload="metadata" muted playsinline></video><span class="video-badge">▶</span>`
-      : `<video src="${src}" controls playsinline preload="metadata"></video>`;
-  }
-  return `<img src="${src}" alt="" loading="lazy">`;
-}
 
 function postCard(post) {
   postsById.set(String(post.id), post);
   const id = String(post.id);
-  const media = post.media.length ? post.media : [{ kind: "image", url: post.image }];
   return `
     <article class="post" data-post-id="${id}">
       <header class="post-header">
@@ -95,10 +75,6 @@ function postCard(post) {
           <div><strong>${escapeHtml(post.username)}</strong><small>${escapeHtml(post.location)}</small></div>
         </div>
       </header>
-      <div class="post-media${media.length > 1 ? " carousel" : ""}">
-        ${media.map((item) => `<div class="slide">${mediaElement(item)}</div>`).join("")}
-      </div>
-      ${media.length > 1 ? `<p class="slide-count">${media.length} items · swipe</p>` : ""}
       <div class="post-actions">
         <div>
           <button class="action like-button" aria-label="Like" aria-pressed="${liked.has(id)}">${liked.has(id) ? "♥" : "♡"}</button>
@@ -112,8 +88,11 @@ function postCard(post) {
 
 function gridCard(post) {
   postsById.set(String(post.id), post);
-  const first = post.media[0] || { kind: "image", url: post.image };
-  return `<button class="grid-card" data-open-post="${post.id}" aria-label="${escapeHtml(post.location || post.username)}">${mediaElement(first, { thumb: true })}</button>`;
+  const label = post.location || post.caption || post.username;
+  return `<button class="grid-card" data-open-post="${post.id}" aria-label="${escapeHtml(label)}">
+    <span class="grid-card-location">${escapeHtml(post.location || "Trip")}</span>
+    <span class="grid-card-caption">${escapeHtml(post.caption || `Shared by ${post.username}`)}</span>
+  </button>`;
 }
 
 function renderGrid(selector, posts, emptyText) {
@@ -248,9 +227,7 @@ document.addEventListener("click", (event) => {
 $("#search-input").addEventListener("input", (event) => scheduleSearch(event.target.value));
 $("#load-more").addEventListener("click", () => loadFeed({ append: true }).catch((error) => toast(error.message)));
 
-// ---------- create post: direct-to-S3 uploads ----------
-
-let selectedFiles = [];
+// ---------- create text post ----------
 
 function setStatus(message, kind = "") {
   const element = $("#create-status");
@@ -258,109 +235,21 @@ function setStatus(message, kind = "") {
   element.className = `form-status ${kind}`;
 }
 
-function validateFile(file) {
-  if (!uploadLimits) return null;
-  if (!uploadLimits.contentTypes.includes(file.type)) return `${file.name}: unsupported type`;
-  const max = file.type.startsWith("video/") ? uploadLimits.maxVideoBytes : uploadLimits.maxImageBytes;
-  if (file.size > max) return `${file.name}: larger than ${formatBytes(max)}`;
-  return null;
-}
-
-function renderPreviews() {
-  $("#create-previews").innerHTML = selectedFiles.map((entry, index) => `
-    <figure class="preview" data-index="${index}">
-      ${entry.file.type.startsWith("video/")
-        ? `<video src="${entry.preview}" muted playsinline preload="metadata"></video><span class="video-badge">▶</span>`
-        : `<img src="${entry.preview}" alt="">`}
-      <progress max="100" value="${entry.progress}"></progress>
-      <button type="button" class="remove-file" data-remove="${index}" aria-label="Remove">×</button>
-    </figure>`).join("");
-}
-
-$("#create-files").addEventListener("change", (event) => {
-  const errors = [];
-  for (const file of event.target.files) {
-    const problem = validateFile(file);
-    if (problem) errors.push(problem);
-    else if (selectedFiles.length < MAX_FILES) selectedFiles.push({ file, preview: URL.createObjectURL(file), progress: 0 });
-  }
-  event.target.value = "";
-  if (errors.length) toast(errors.join(" · "));
-  renderPreviews();
-});
-
-$("#create-previews").addEventListener("click", (event) => {
-  const remove = event.target.closest("[data-remove]");
-  if (!remove) return;
-  const [entry] = selectedFiles.splice(Number(remove.dataset.remove), 1);
-  URL.revokeObjectURL(entry.preview);
-  renderPreviews();
-});
-
-function putToS3(upload, file, onProgress) {
-  // XHR rather than fetch so we can show upload progress for large videos.
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open(upload.method, upload.url);
-    Object.entries(upload.headers || {}).forEach(([name, value]) => xhr.setRequestHeader(name, value));
-    xhr.upload.onprogress = (event) => { if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100)); };
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Storage upload failed (${xhr.status})`)));
-    xhr.onerror = () => reject(new Error("Storage upload failed (network or CORS)"));
-    xhr.send(file);
-  });
-}
-
-async function uploadOne(entry, index) {
-  const { file } = entry;
-  const created = await api("/media/uploads", { method: "POST", json: { contentType: file.type, size: file.size, filename: file.name } });
-  await putToS3(created.upload, file, (percent) => {
-    entry.progress = percent;
-    const bar = document.querySelector(`.preview[data-index="${index}"] progress`);
-    if (bar) bar.value = percent;
-  });
-  await api(`/media/${created.mediaId}/complete`, { method: "POST" });
-  return created.mediaId;
-}
-
-async function waitForPublish(postId) {
-  const started = Date.now();
-  while (Date.now() - started < POLL_TIMEOUT_MS) {
-    const post = await api(`/posts/${postId}`);
-    if (post.status !== "processing") return post;
-    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
-  }
-  return null;
-}
-
 $("#create-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const username = $("#create-username").value.trim().toLowerCase();
   if (!/^[a-z0-9._]{3,30}$/.test(username)) return setStatus("Username: 3–30 characters, a–z, 0–9, dot or underscore.", "error");
-  if (!selectedFiles.length) return setStatus("Add at least one photo or video.", "error");
 
   const submit = $("#create-submit");
   submit.disabled = true;
   store.set("username", username);
   try {
-    setStatus(`Uploading ${selectedFiles.length} file${selectedFiles.length > 1 ? "s" : ""}…`);
-    const mediaIds = await Promise.all(selectedFiles.map(uploadOne));
-    setStatus("Checking your media…");
-    const post = await api("/posts", {
+    setStatus("Sharing your trip…");
+    await api("/posts", {
       method: "POST",
-      json: { username, location: $("#create-location").value, caption: $("#create-caption").value, mediaIds },
+      json: { username, location: $("#create-location").value, caption: $("#create-caption").value },
     });
-    const final = post.status === "processing" ? await waitForPublish(post.id) : post;
-    if (!final) {
-      setStatus("Still processing. Your post will appear in the feed shortly.", "ok");
-    } else if (final.status === "failed") {
-      setStatus("One of the files could not be verified as a photo or video. Please try again.", "error");
-      return;
-    } else {
-      setStatus("Shared!", "ok");
-    }
-    selectedFiles.forEach((entry) => URL.revokeObjectURL(entry.preview));
-    selectedFiles = [];
-    renderPreviews();
+    setStatus("Shared!", "ok");
     $("#create-form").reset();
     $("#create-username").value = username;
     await loadFeed();
@@ -373,15 +262,8 @@ $("#create-form").addEventListener("submit", async (event) => {
   return undefined;
 });
 
-async function loadUploadLimits() {
-  uploadLimits = await api("/media/config");
-  $("#limits-hint").textContent =
-    `Up to ${MAX_FILES} files · photos ≤ ${formatBytes(uploadLimits.maxImageBytes)} · videos ≤ ${formatBytes(uploadLimits.maxVideoBytes)}`;
-}
-
 // ---------- start ----------
 
 $("#create-username").value = store.get("username", "");
 loadStories().catch((error) => toast(error.message));
 loadFeed().catch((error) => toast(error.message));
-loadUploadLimits().catch(() => { /* media service down: server-side checks still apply */ });
