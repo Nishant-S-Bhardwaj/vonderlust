@@ -1,0 +1,7 @@
+# Everything needed to run all services and their tests locally (no containers).
+-e ./libs/common
+-r services/post-service/requirements.txt
+-r services/media-service/requirements.txt
+-r services/frontend/requirements.txt
+fakeredis>=2.26
+moto[s3]>=5.0

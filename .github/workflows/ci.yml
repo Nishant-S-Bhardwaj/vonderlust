@@ -1,0 +1,54 @@
+name: Build and Push to GHCR
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: frontend
+            dockerfile: code/frontend/Dockerfile
+          - name: post-service
+            dockerfile: code/backend/post-service/Dockerfile
+          - name: media-service
+            dockerfile: code/backend/media-service/Dockerfile
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Normalize registry owner to lowercase
+        id: meta
+        run: |
+          owner_lc=$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "image_prefix=ghcr.io/${owner_lc}/vonderlust" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./code
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image_prefix }}-${{ matrix.name }}:${{ github.sha }}
+            ${{ steps.meta.outputs.image_prefix }}-${{ matrix.name }}:latest

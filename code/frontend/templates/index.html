@@ -1,0 +1,88 @@
+{% load static %}<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vonderlust</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="{% static 'styles.css' %}" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Vonderlust">
+        <span class="brand-mark"><i></i><i></i></span>
+      </a>
+      <nav>
+        <button class="nav-item active" data-view="discover">⌂ <span>Discover</span></button>
+        <button class="nav-item" data-view="search">⌕ <span>Search</span></button>
+        <button class="nav-item" data-view="explore">◇ <span>Explore</span></button>
+        <button class="nav-item" data-view="create">⊕ <span>Create</span></button>
+        <button class="nav-item" data-view="saved">♡ <span>Saved</span></button>
+        <button class="nav-item" data-view="profile">◎ <span>Profile</span></button>
+      </nav>
+    </aside>
+
+    <main>
+      <section id="discover-view" class="view active">
+        <div id="stories" class="stories"></div>
+        <div id="feed" class="feed"></div>
+        <button id="load-more" class="secondary-button" hidden>Load more</button>
+      </section>
+
+      <section id="search-view" class="view">
+        <div class="search-box">
+          <h1>Search Vonderlust</h1>
+          <input id="search-input" type="search" placeholder="Search places or travellers" autocomplete="off" />
+        </div>
+        <div id="search-results" class="grid"></div>
+      </section>
+
+      <section id="explore-view" class="view">
+        <h1>Explore</h1>
+        <div id="explore-grid" class="explore-grid"></div>
+      </section>
+
+      <section id="create-view" class="view">
+        <h1>Share a trip</h1>
+        <form id="create-form" class="create-form" novalidate>
+          <label>Your username
+            <input id="create-username" name="username" required minlength="3" maxlength="30"
+                   pattern="[a-z0-9._]{3,30}" placeholder="e.g. meera.goes" autocomplete="username" />
+          </label>
+          <label class="dropzone" id="dropzone">
+            <input id="create-files" type="file" multiple
+                   accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime" />
+            <span><strong>Choose photos or videos</strong><br /><small id="limits-hint">Up to 10 files</small></span>
+          </label>
+          <div id="create-previews" class="previews"></div>
+          <label>Location
+            <input id="create-location" name="location" maxlength="80" placeholder="Where was this?" />
+          </label>
+          <label>Caption
+            <textarea id="create-caption" name="caption" maxlength="2200" rows="3" placeholder="Tell travellers about it"></textarea>
+          </label>
+          <button id="create-submit" class="pay-button" type="submit">Share</button>
+          <p id="create-status" class="form-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section id="saved-view" class="view">
+        <h1>Saved</h1>
+        <div id="saved-grid" class="grid"></div>
+      </section>
+
+      <section id="profile-view" class="view">
+        <div class="profile-header">
+          <div id="profile-avatar" class="profile-avatar">?</div>
+          <div><h1 id="profile-name">Your profile</h1><p id="profile-bio">Share a trip to start your profile.</p></div>
+        </div>
+        <div id="profile-grid" class="explore-grid"></div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="alert" hidden></div>
+
+    {{ app_config|json_script:"app-config" }}
+    <script src="{% static 'app.js' %}"></script>
+  </body>
+</html>
