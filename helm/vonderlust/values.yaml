@@ -12,7 +12,7 @@ imagePullSecrets: []
 logLevel: INFO
 
 frontend:
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: vonderlust-frontend
   port: 8000
