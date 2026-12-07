@@ -21,7 +21,7 @@ frontend:
     limits: {memory: 256Mi}
 
 postService:
-  replicaCount: 1
+  replicaCount: 3
   image:
     repository: vonderlust-post-service
   port: 5001
