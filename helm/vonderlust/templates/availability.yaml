@@ -1,7 +1,6 @@
 {{- $components := list
   (dict "name" "frontend" "replicas" .Values.frontend.replicaCount "autoscaling" (dict "enabled" false))
   (dict "name" "post-service" "replicas" .Values.postService.replicaCount "autoscaling" .Values.postService.autoscaling)
-  (dict "name" "media-service" "replicas" .Values.mediaService.replicaCount "autoscaling" .Values.mediaService.autoscaling)
 -}}
 {{- range $c := $components }}
 {{- $minReplicas := ternary $c.autoscaling.minReplicas $c.replicas (default false $c.autoscaling.enabled) }}

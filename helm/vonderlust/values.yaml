@@ -1,12 +1,12 @@
 nameOverride: ""
 fullnameOverride: ""
 
-# Shared image settings. Each component sets its own repository; tag defaults to
-# the chart appVersion. Always deploy an immutable tag (e.g. a git SHA).
+# Shared GHCR image settings. Override the moving `latest` tag with an immutable
+# commit SHA for production releases.
 image:
-  registry: ""          # e.g. 123456789012.dkr.ecr.ap-south-1.amazonaws.com
-  tag: ""
-  pullPolicy: IfNotPresent
+  registry: ghcr.io/nishant-s-bhardwaj
+  tag: latest
+  pullPolicy: Always
 imagePullSecrets: []
 
 logLevel: INFO
@@ -38,61 +38,12 @@ postService:
     maxReplicas: 10
     targetCPUUtilizationPercentage: 70
 
-# Same image as postService; consumes media.ready / media.rejected.
-postConsumer:
-  replicaCount: 1
-  resources:
-    requests: {cpu: 50m, memory: 96Mi}
-    limits: {memory: 256Mi}
-
-mediaService:
-  replicaCount: 1
-  image:
-    repository: vonderlust-media-service
-  port: 5002
-  gunicornArgs: ""
-  resources:
-    requests: {cpu: 100m, memory: 128Mi}
-    limits: {memory: 384Mi}
-  autoscaling:
-    enabled: false
-    minReplicas: 2
-    maxReplicas: 10
-    targetCPUUtilizationPercentage: 70
-
-# Same image as mediaService; consumes media.uploaded and validates files.
-mediaWorker:
-  replicaCount: 1
-  resources:
-    requests: {cpu: 50m, memory: 96Mi}
-    limits: {memory: 256Mi}
-
-# Your existing S3 bucket. The browser uploads straight to it with presigned
-# URLs, so the bucket needs a CORS rule for your site (deploy/s3/bucket-cors.json).
-media:
-  s3Bucket: "wanderers-guide-media-1627e94e"                 # required
-  awsRegion: ap-south-1
-  s3EndpointUrl: ""            # only for S3-compatible stores; leave empty for AWS
-  s3PublicEndpointUrl: ""      # browser-facing endpoint if different from s3EndpointUrl
-  publicBaseUrl: ""            # e.g. https://dxxxx.cloudfront.net to serve media via a CDN
-  keyPrefix: media/
-  maxImageMb: 15
-  maxVideoMb: 200
-  uploadRateLimitPerHour: 60
-
 # Only needed if the site is served from a different origin than the API.
 corsOrigins: ""
 
 # Proxies in front of the services that append to X-Forwarded-For (Envoy = 1;
 # add one for a cloud load balancer in front of Envoy). Used for rate limiting.
 trustedProxyHops: 2
-
-serviceAccount:
-  create: true
-  name: ""
-  # For AWS access without static keys (IRSA / EKS Pod Identity), e.g.
-  #   eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/vonderlust-media
-  annotations: {}
 
 gateway:
   name: envoy-gateway
@@ -105,23 +56,18 @@ podDisruptionBudget:
 
 secrets:
   # Recommended for production: an externally managed Secret with these keys:
-  #   DJANGO_SECRET_KEY, POSTS_DATABASE_URL, MEDIA_DATABASE_URL, RABBITMQ_URL,
-  #   REDIS_URL, and optionally AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+  #   DJANGO_SECRET_KEY, POSTS_DATABASE_URL, and optionally REDIS_URL.
   existingSecret: ""
   # Otherwise the chart creates the Secret from these values. URLs left empty are
   # filled in automatically for bundled dependencies that are enabled below.
   djangoSecretKey: ""
   postsDatabaseUrl: ""         # postgresql://user:pass@host:5432/posts
-  mediaDatabaseUrl: ""         # postgresql://user:pass@host:5432/media
-  rabbitmqUrl: ""              # amqps://user:pass@b-xxxx.mq.ap-south-1.amazonaws.com:5671/%2F
   redisUrl: ""                 # rediss://:token@master.xxxx.cache.amazonaws.com:6379/0
-  awsAccessKeyId: ""
-  awsSecretAccessKey: ""
 
 # ---------------------------------------------------------------------------
 # Bundled single-replica dependencies for dev/staging clusters. For production
-# use managed services (RDS/Aurora, Amazon MQ for RabbitMQ, ElastiCache) or
-# operators, and pass their URLs through `secrets`.
+# use a managed database (RDS/Aurora) and ElastiCache, and pass their URLs
+# through `secrets`.
 # Passwords must be URL-safe (letters and digits).
 # ---------------------------------------------------------------------------
 postgresql:
@@ -131,7 +77,6 @@ postgresql:
   storageClassName: ""
   adminPassword: ""
   postsPassword: ""
-  mediaPassword: ""
   resources:
     requests: {cpu: 100m, memory: 256Mi}
     limits: {memory: 512Mi}
@@ -145,13 +90,3 @@ redis:
     requests: {cpu: 50m, memory: 64Mi}
     limits: {memory: 192Mi}
 
-rabbitmq:
-  enabled: false
-  image: rabbitmq:3.13-management-alpine
-  storage: 2Gi
-  storageClassName: ""
-  username: vonderlust
-  password: ""
-  resources:
-    requests: {cpu: 100m, memory: 256Mi}
-    limits: {memory: 512Mi}

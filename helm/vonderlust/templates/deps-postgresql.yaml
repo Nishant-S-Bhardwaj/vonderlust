@@ -1,6 +1,6 @@
 {{- if .Values.postgresql.enabled }}
 {{- $name := include "vonderlust.componentName" (list $ "postgresql") -}}
-# Dev/staging only: single PostgreSQL with one database + user per service.
+# Dev/staging only: single PostgreSQL database for the post service.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -14,8 +14,6 @@ data:
     psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<EOSQL
     CREATE USER posts WITH PASSWORD '${POSTS_PASSWORD}';
     CREATE DATABASE posts OWNER posts;
-    CREATE USER media WITH PASSWORD '${MEDIA_PASSWORD}';
-    CREATE DATABASE media OWNER media;
     EOSQL
 ---
 apiVersion: v1

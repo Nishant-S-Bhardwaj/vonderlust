@@ -19,26 +19,5 @@ data:
   LOG_LEVEL: {{ .Values.logLevel | quote }}
   POST_RATE_LIMIT_PER_HOUR: {{ .Values.postService.rateLimitPerHour | quote }}
   SEED_DEMO_DATA: {{ .Values.postService.seedDemoData | toString | quote }}
-  MEDIA_URL_TEMPLATE: "/api/media/{id}/content"
-  CORS_ORIGINS: {{ .Values.corsOrigins | quote }}
-  TRUSTED_PROXY_HOPS: {{ .Values.trustedProxyHops | quote }}
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: {{ include "vonderlust.componentName" (list $ "media-config") }}
-  labels:
-    {{- include "vonderlust.labels" . | nindent 4 }}
-data:
-  LOG_LEVEL: {{ .Values.logLevel | quote }}
-  S3_BUCKET: {{ required "Set media.s3Bucket to your existing S3 bucket name" .Values.media.s3Bucket | quote }}
-  AWS_DEFAULT_REGION: {{ .Values.media.awsRegion | quote }}
-  S3_ENDPOINT_URL: {{ .Values.media.s3EndpointUrl | quote }}
-  S3_PUBLIC_ENDPOINT_URL: {{ .Values.media.s3PublicEndpointUrl | quote }}
-  MEDIA_PUBLIC_BASE_URL: {{ .Values.media.publicBaseUrl | quote }}
-  S3_KEY_PREFIX: {{ .Values.media.keyPrefix | quote }}
-  MAX_IMAGE_MB: {{ .Values.media.maxImageMb | quote }}
-  MAX_VIDEO_MB: {{ .Values.media.maxVideoMb | quote }}
-  UPLOAD_RATE_LIMIT_PER_HOUR: {{ .Values.media.uploadRateLimitPerHour | quote }}
   CORS_ORIGINS: {{ .Values.corsOrigins | quote }}
   TRUSTED_PROXY_HOPS: {{ .Values.trustedProxyHops | quote }}

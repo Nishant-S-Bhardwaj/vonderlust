@@ -15,15 +15,7 @@ spec:
       {{- end }}
   hostnames:
     - {{ .Values.gateway.hostname | quote }}
-  # Gateway API picks the longest matching prefix, so /api/media wins over /api.
   rules:
-    - matches:
-        - path:
-            type: PathPrefix
-            value: /api/media
-      backendRefs:
-        - name: {{ include "vonderlust.componentName" (list $ "media-service") }}
-          port: {{ .Values.mediaService.port }}
     - matches:
         - path:
             type: PathPrefix

@@ -57,14 +57,6 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- printf "%s-deps" (include "vonderlust.fullname" .) -}}
 {{- end -}}
 
-{{- define "vonderlust.serviceAccountName" -}}
-{{- if .Values.serviceAccount.create -}}
-{{- default (include "vonderlust.fullname" .) .Values.serviceAccount.name -}}
-{{- else -}}
-{{- default "default" .Values.serviceAccount.name -}}
-{{- end -}}
-{{- end -}}
-
 {{- define "vonderlust.podSecurityContext" -}}
 runAsNonRoot: true
 runAsUser: 10001
@@ -90,31 +82,11 @@ capabilities:
     secretKeyRef:
       name: {{ include "vonderlust.secretName" $root }}
       key: {{ index . 1 }}
-- name: RABBITMQ_URL
-  valueFrom:
-    secretKeyRef:
-      name: {{ include "vonderlust.secretName" $root }}
-      key: RABBITMQ_URL
 - name: REDIS_URL
   valueFrom:
     secretKeyRef:
       name: {{ include "vonderlust.secretName" $root }}
       key: REDIS_URL
-      optional: true
-{{- end -}}
-
-{{- define "vonderlust.awsEnv" -}}
-- name: AWS_ACCESS_KEY_ID
-  valueFrom:
-    secretKeyRef:
-      name: {{ include "vonderlust.secretName" . }}
-      key: AWS_ACCESS_KEY_ID
-      optional: true
-- name: AWS_SECRET_ACCESS_KEY
-  valueFrom:
-    secretKeyRef:
-      name: {{ include "vonderlust.secretName" . }}
-      key: AWS_SECRET_ACCESS_KEY
       optional: true
 {{- end -}}
 
