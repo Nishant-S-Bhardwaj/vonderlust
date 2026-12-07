@@ -1,0 +1,163 @@
+{{- $name := include "vonderlust.componentName" (list $ "post-service") -}}
+{{- $image := include "vonderlust.image" (list $ .Values.postService.image) -}}
+{{- $config := include "vonderlust.componentName" (list $ "post-config") -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "vonderlust.labels" . | nindent 4 }}
+    app.kubernetes.io/component: post-service
+spec:
+  {{- if not .Values.postService.autoscaling.enabled }}
+  replicas: {{ .Values.postService.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "vonderlust.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: post-service
+  template:
+    metadata:
+      labels:
+        {{- include "vonderlust.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: post-service
+      annotations:
+        {{- include "vonderlust.checksums" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "vonderlust.podSecurityContext" . | nindent 8 }}
+      initContainers:
+        # Creates tables (and demo data) if missing. Safe with many replicas: it takes
+        # a PostgreSQL advisory lock.
+        - name: migrate
+          image: {{ $image | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "post_service.db", "migrate"]
+          envFrom:
+            - configMapRef:
+                name: {{ $config }}
+          env:
+            {{- include "vonderlust.backendEnv" (list $ "POSTS_DATABASE_URL") | nindent 12 }}
+          securityContext:
+            {{- include "vonderlust.containerSecurityContext" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.postService.resources | nindent 12 }}
+      containers:
+        - name: post-service
+          image: {{ $image | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.postService.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ $config }}
+          env:
+            {{- include "vonderlust.backendEnv" (list $ "POSTS_DATABASE_URL") | nindent 12 }}
+            - name: GUNICORN_CMD_ARGS
+              value: {{ printf "--bind 0.0.0.0:%v --workers 2 --threads 4 --worker-tmp-dir /dev/shm --access-logfile - --timeout 30 %s" .Values.postService.port .Values.postService.gunicornArgs | trim | quote }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          securityContext:
+            {{- include "vonderlust.containerSecurityContext" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.postService.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "vonderlust.tmpMount" . | nindent 12 }}
+      volumes:
+        {{- include "vonderlust.tmpVolume" . | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "vonderlust.labels" . | nindent 4 }}
+    app.kubernetes.io/component: post-service
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.postService.port }}
+      targetPort: http
+  selector:
+    {{- include "vonderlust.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: post-service
+---
+# Consumes media.ready / media.rejected from RabbitMQ and publishes or fails posts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "vonderlust.componentName" (list $ "post-consumer") }}
+  labels:
+    {{- include "vonderlust.labels" . | nindent 4 }}
+    app.kubernetes.io/component: post-consumer
+spec:
+  replicas: {{ .Values.postConsumer.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "vonderlust.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: post-consumer
+  template:
+    metadata:
+      labels:
+        {{- include "vonderlust.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: post-consumer
+      annotations:
+        {{- include "vonderlust.checksums" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        {{- include "vonderlust.podSecurityContext" . | nindent 8 }}
+      initContainers:
+        - name: migrate
+          image: {{ $image | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "post_service.db", "migrate"]
+          envFrom:
+            - configMapRef:
+                name: {{ $config }}
+          env:
+            {{- include "vonderlust.backendEnv" (list $ "POSTS_DATABASE_URL") | nindent 12 }}
+          securityContext:
+            {{- include "vonderlust.containerSecurityContext" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.postConsumer.resources | nindent 12 }}
+      containers:
+        - name: post-consumer
+          image: {{ $image | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "post_service.consumer"]
+          envFrom:
+            - configMapRef:
+                name: {{ $config }}
+          env:
+            {{- include "vonderlust.backendEnv" (list $ "POSTS_DATABASE_URL") | nindent 12 }}
+          securityContext:
+            {{- include "vonderlust.containerSecurityContext" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.postConsumer.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "vonderlust.tmpMount" . | nindent 12 }}
+      volumes:
+        {{- include "vonderlust.tmpVolume" . | nindent 8 }}

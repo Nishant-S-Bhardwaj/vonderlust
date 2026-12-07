@@ -1,0 +1,48 @@
+{{- $components := list
+  (dict "name" "frontend" "replicas" .Values.frontend.replicaCount "autoscaling" (dict "enabled" false))
+  (dict "name" "post-service" "replicas" .Values.postService.replicaCount "autoscaling" .Values.postService.autoscaling)
+  (dict "name" "media-service" "replicas" .Values.mediaService.replicaCount "autoscaling" .Values.mediaService.autoscaling)
+-}}
+{{- range $c := $components }}
+{{- $minReplicas := ternary $c.autoscaling.minReplicas $c.replicas (default false $c.autoscaling.enabled) }}
+{{- if and $.Values.podDisruptionBudget.enabled (gt (int $minReplicas) 1) }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "vonderlust.componentName" (list $ $c.name) }}
+  labels:
+    {{- include "vonderlust.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $c.name }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "vonderlust.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: {{ $c.name }}
+{{- end }}
+{{- if $c.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "vonderlust.componentName" (list $ $c.name) }}
+  labels:
+    {{- include "vonderlust.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $c.name }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "vonderlust.componentName" (list $ $c.name) }}
+  minReplicas: {{ $c.autoscaling.minReplicas }}
+  maxReplicas: {{ $c.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $c.autoscaling.targetCPUUtilizationPercentage }}
+{{- end }}
+{{- end }}

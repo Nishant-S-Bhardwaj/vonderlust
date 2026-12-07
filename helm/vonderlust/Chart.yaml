@@ -1,0 +1,6 @@
+apiVersion: v2
+name: vonderlust
+description: Vonderlust microservices - frontend, post-service, media-service, consumers - with RabbitMQ, Redis and S3 media
+type: application
+version: 0.2.0
+appVersion: "2.0.0"
