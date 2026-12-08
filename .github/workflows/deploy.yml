@@ -22,7 +22,7 @@ jobs:
       - name: Update image.tag in values.yaml and push to deploy
         env:
           NEW_TAG: ${{ github.event.workflow_run.head_sha }}
-          VALUES_FILE: <path-to-values.yaml>
+          VALUES_FILE: helm/vonderlust/values.yaml
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
