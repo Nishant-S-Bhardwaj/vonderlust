@@ -5,7 +5,7 @@ fullnameOverride: ""
 # commit SHA for production releases.
 image:
   registry: ghcr.io/nishant-s-bhardwaj
-  tag: 9732dbba2f95e4fe307036be357fc6194f534e4a
+  tag: e7b49be26acb5e7c13e50d51a4940947d015dfa5
   pullPolicy: Always
 imagePullSecrets: []
 
