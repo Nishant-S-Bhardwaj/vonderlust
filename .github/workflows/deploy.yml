@@ -2,7 +2,7 @@ name: deploy
 
 on:
   workflow_run:
-    workflows: ["ci.yml"]
+    workflows: ["Build and Push to GHCR"]
     types:
       - completed
 
