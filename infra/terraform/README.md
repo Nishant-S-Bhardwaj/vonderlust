@@ -6,8 +6,9 @@ and narrowly scoped security groups. Its default inputs restore the captured
 NAT and K3s AMIs and the RDS snapshot created on 2026-12-08.
 
 Terraform provisions a private S3 bucket for media, configures CORS, and grants
-the K3s node role the configured object operations on this bucket only. CORS is
-not access control; public access remains blocked. The application still needs
+the K3s node role the configured object operations on this bucket only. CORS
+defaults to the ALB HTTP origin and allows GET, HEAD, PUT, and POST; it is not
+access control, and public access remains blocked. The application still needs
 to use authenticated requests or presigned URLs for browser media access. For
 production, review the public ALB, NAT single-AZ failure mode, single-node K3s
 capacity, RDS backups, and deletion protection.
@@ -16,8 +17,10 @@ This root manages one RDS instance, restored from the configured snapshot by
 default or created fresh when `db_snapshot_identifier` is null. Configure the
 post-service database URL to point at that database. This Terraform
 configuration does not deploy the application chart or Kubernetes workloads.
-The media bucket name, CORS rule, and S3 actions are configurable in
-`variables.tf`. The deploy-branch Helm chart receives the matching
+The media bucket name, CORS origin and methods, and S3 actions are configurable
+in `variables.tf`. The default allowed origin is the
+current ALB HTTP hostname; update it if the ALB hostname or scheme changes. The
+deploy-branch Helm chart receives the matching
 `AWS_S3_BUCKET` and `AWS_REGION` values from `values.yaml`.
 
 The EC2 AMIs already contain their NAT and K3s setup, so Terraform does not

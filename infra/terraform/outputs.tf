@@ -33,6 +33,16 @@ output "media_bucket_arn" {
   value       = aws_s3_bucket.media.arn
 }
 
+output "media_bucket_region" {
+  description = "AWS region containing the private S3 media bucket."
+  value       = var.aws_region
+}
+
+output "media_iam_policy_name" {
+  description = "Name of the inline S3 media policy attached to the K3s role."
+  value       = module.compute.media_iam_policy_name
+}
+
 output "nat_instance_public_ip" {
   description = "Public IP address assigned to the NAT instance."
   value       = module.network.nat_public_ip

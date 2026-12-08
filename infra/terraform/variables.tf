@@ -35,15 +35,15 @@ variable "media_object_actions" {
 }
 
 variable "media_cors_allowed_origins" {
-  description = "Origins allowed by the S3 CORS rule."
+  description = "Browser origins allowed by S3 CORS; update this if the ALB origin changes."
   type        = list(string)
-  default     = ["*"]
+  default     = ["http://vonderlust-lab-alb-2079957364.ap-south-1.elb.amazonaws.com"]
 }
 
 variable "media_cors_allowed_methods" {
   description = "HTTP methods allowed by the S3 CORS rule."
   type        = list(string)
-  default     = ["GET", "PUT", "POST", "DELETE", "HEAD"]
+  default     = ["GET", "HEAD", "PUT", "POST"]
 }
 
 variable "media_cors_allowed_headers" {
