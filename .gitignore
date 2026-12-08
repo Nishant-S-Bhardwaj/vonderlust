@@ -6,3 +6,9 @@ __pycache__/
 services/frontend/staticfiles/
 .env
 .DS_Store
+
+# Terraform local provider cache and state contain environment-specific data.
+**/.terraform/
+**/terraform.tfstate
+**/terraform.tfstate.*
+/infra/

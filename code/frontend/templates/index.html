@@ -1,80 +1,214 @@
-{% load static %}<!doctype html>
+{% load static %}
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vonderlust</title>
+    <meta name="theme-color" content="#f8f8f5" />
+    <meta name="description" content="Find your next moment, one trip at a time." />
+    <title>Vonderlust — travel, shared slowly</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="{% static 'styles.css' %}" />
   </head>
   <body>
-    <aside class="sidebar">
-      <a class="brand" href="#" aria-label="Vonderlust">
-        <span class="brand-mark"><i></i><i></i></span>
-      </a>
-      <nav>
-        <button class="nav-item active" data-view="discover">⌂ <span>Discover</span></button>
-        <button class="nav-item" data-view="search">⌕ <span>Search</span></button>
-        <button class="nav-item" data-view="explore">◇ <span>Explore</span></button>
-        <button class="nav-item" data-view="create">⊕ <span>Create</span></button>
-        <button class="nav-item" data-view="saved">♡ <span>Saved</span></button>
-        <button class="nav-item" data-view="profile">◎ <span>Profile</span></button>
+    <svg class="icon-library" aria-hidden="true" focusable="false">
+      <symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></symbol>
+      <symbol id="icon-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4z" /></symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M12 8v8M8 12h8" /></symbol>
+      <symbol id="icon-bookmark" viewBox="0 0 24 24"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z" /></symbol>
+      <symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></symbol>
+      <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M20.8 8.8c0 5.4-8.8 11-8.8 11s-8.8-5.6-8.8-11A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.8 2.6Z" /></symbol>
+      <symbol id="icon-send" viewBox="0 0 24 24"><path d="m21 3-7.5 18-3.8-7.7L2 9.5zM21 3 9.7 13.3" /></symbol>
+      <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+      <symbol id="icon-sparkle" viewBox="0 0 24 24"><path d="m12 2 1.8 7.2L21 11l-7.2 1.8L12 20l-1.8-7.2L3 11l7.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" /></symbol>
+      <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></symbol>
+      <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
+    </svg>
+
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Primary navigation">
+        <a class="brand" href="#" data-home aria-label="Vonderlust home">
+          <span class="brand-mark" aria-hidden="true"><svg><use href="#icon-compass"></use></svg></span>
+          <span>vonderlust</span>
+        </a>
+        <nav class="side-nav">
+          <button class="nav-item active" type="button" data-view="discover" aria-current="page">
+            <svg aria-hidden="true"><use href="#icon-home"></use></svg><span>Discover</span>
+          </button>
+          <button class="nav-item" type="button" data-view="search">
+            <svg aria-hidden="true"><use href="#icon-search"></use></svg><span>Search</span>
+          </button>
+          <button class="nav-item" type="button" data-view="explore">
+            <svg aria-hidden="true"><use href="#icon-compass"></use></svg><span>Explore</span>
+          </button>
+          <button class="nav-item" type="button" data-view="create">
+            <svg aria-hidden="true"><use href="#icon-plus"></use></svg><span>Share a trip</span>
+          </button>
+          <button class="nav-item" type="button" data-view="saved">
+            <svg aria-hidden="true"><use href="#icon-bookmark"></use></svg><span>Saved</span>
+          </button>
+          <button class="nav-item" type="button" data-view="profile">
+            <svg aria-hidden="true"><use href="#icon-user"></use></svg><span>Your profile</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-note">
+          <span class="note-icon"><svg aria-hidden="true"><use href="#icon-sparkle"></use></svg></span>
+          <p>Collect moments.<br /><strong>Not just miles.</strong></p>
+        </div>
+        <p class="sidebar-footer">A little more wonder, every day.</p>
+      </aside>
+
+      <header class="mobile-header">
+        <a class="brand" href="#" data-home aria-label="Vonderlust home">
+          <span class="brand-mark" aria-hidden="true"><svg><use href="#icon-compass"></use></svg></span>
+          <span>vonderlust</span>
+        </a>
+        <button class="mobile-create" type="button" data-view="create" aria-label="Share a trip">
+          <svg aria-hidden="true"><use href="#icon-plus"></use></svg>
+        </button>
+      </header>
+
+      <main id="main-content" class="main-layout">
+        <div class="content-column">
+          <section id="discover-view" class="view active" aria-label="Discover feed">
+            <header class="page-heading">
+              <div>
+                <p class="eyebrow">Your window to the world</p>
+                <h1>Discover</h1>
+                <p class="heading-copy">Small escapes. Big stories.</p>
+              </div>
+              <button class="heading-search" type="button" data-view="search" aria-label="Search trips">
+                <svg aria-hidden="true"><use href="#icon-search"></use></svg>
+              </button>
+            </header>
+
+            <div class="section-heading stories-heading">
+              <div><h2>Travel circles</h2><p>Fresh notes from fellow wanderers</p></div>
+            </div>
+            <div id="stories" class="stories" aria-label="Travel stories" aria-live="polite">
+              <div class="stories-loading" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+            </div>
+
+            <div class="section-heading feed-heading">
+              <div><h2>Made for the moment</h2><p>Real notes from the road</p></div>
+              <span class="feed-label"><svg aria-hidden="true"><use href="#icon-sparkle"></use></svg> For you</span>
+            </div>
+            <div id="feed" class="feed" aria-live="polite" aria-busy="true"></div>
+            <button id="load-more" class="secondary-button" type="button" hidden>Load more trips</button>
+          </section>
+
+          <section id="search-view" class="view" aria-label="Search trips" aria-hidden="true">
+            <header class="page-heading">
+              <div><p class="eyebrow">Find your next somewhere</p><h1>Search</h1></div>
+            </header>
+            <label class="search-field">
+              <svg aria-hidden="true"><use href="#icon-search"></use></svg>
+              <span class="visually-hidden">Search places, captions, or travellers</span>
+              <input id="search-input" type="search" placeholder="Try “Goa” or “mountains”" autocomplete="off" />
+            </label>
+            <div class="section-heading compact-heading"><h2>Trip notes</h2></div>
+            <div id="search-results" class="grid"></div>
+          </section>
+
+          <section id="explore-view" class="view" aria-label="Explore trips" aria-hidden="true">
+            <header class="page-heading">
+              <div><p class="eyebrow">A world of little detours</p><h1>Explore</h1><p class="heading-copy">Find a place that stays with you.</p></div>
+            </header>
+            <div id="explore-grid" class="explore-grid"></div>
+          </section>
+
+          <section id="create-view" class="view" aria-label="Share a trip" aria-hidden="true">
+            <header class="page-heading">
+              <div><p class="eyebrow">Leave a note for the next traveller</p><h1>Share a trip</h1><p class="heading-copy">A place, a feeling, a few words.</p></div>
+            </header>
+            <form id="create-form" class="create-form" novalidate>
+              <div class="form-intro"><span class="form-icon"><svg aria-hidden="true"><use href="#icon-pin"></use></svg></span><div><strong>Your next postcard</strong><p>Keep it personal. Keep it yours.</p></div></div>
+              <label for="create-username">Your username
+                <input id="create-username" name="username" required minlength="3" maxlength="30"
+                       pattern="[a-z0-9._]{3,30}" placeholder="e.g. meera.goes" autocomplete="username" />
+                <span class="field-help">3–30 characters: lowercase letters, numbers, dots, or underscores.</span>
+              </label>
+              <label for="create-location">Where did you go?
+                <input id="create-location" name="location" maxlength="80" placeholder="A city, trail, or hidden beach" />
+              </label>
+              <label for="create-caption">What should we know?
+                <textarea id="create-caption" name="caption" maxlength="2200" rows="5" placeholder="The best part, the unexpected turn, or the place you still think about."></textarea>
+                <span class="field-help"><span id="caption-count">0</span>/2,200</span>
+              </label>
+              <button id="create-submit" class="primary-button" type="submit">Share your trip <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></button>
+              <p id="create-status" class="form-status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <section id="saved-view" class="view" aria-label="Saved trips" aria-hidden="true">
+            <header class="page-heading"><div><p class="eyebrow">Your own little collection</p><h1>Saved</h1><p class="heading-copy">Places you want to come back to.</p></div></header>
+            <div id="saved-grid" class="grid"></div>
+          </section>
+
+          <section id="profile-view" class="view" aria-label="Your profile" aria-hidden="true">
+            <div class="profile-header">
+              <div id="profile-avatar" class="avatar profile-avatar" aria-hidden="true">?</div>
+              <div class="profile-details"><p class="eyebrow">Your travel journal</p><h1 id="profile-name">Your profile</h1><p id="profile-bio">Share a trip to start your profile.</p></div>
+            </div>
+            <div class="section-heading compact-heading"><h2>Your trip notes</h2></div>
+            <div id="profile-grid" class="explore-grid"></div>
+          </section>
+        </div>
+
+        <aside class="right-rail" aria-label="Travel inspiration">
+          <section class="profile-card">
+            <div id="rail-avatar" class="avatar rail-avatar" aria-hidden="true">?</div>
+            <div class="rail-profile-copy"><strong id="rail-username">Your travel journal</strong><span>Make this space yours</span></div>
+            <button class="text-button" type="button" data-view="profile">View</button>
+          </section>
+
+          <section class="rail-card">
+            <div class="rail-card-heading"><h2>Places to linger</h2><svg aria-hidden="true"><use href="#icon-sparkle"></use></svg></div>
+            <button class="destination-link" type="button" data-search="Himachal">
+              <span class="destination-number">01</span><span><strong>Himalayan mornings</strong><small>For the first light</small></span><svg aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            </button>
+            <button class="destination-link" type="button" data-search="Goa">
+              <span class="destination-number">02</span><span><strong>South Goa, slowly</strong><small>For the long weekends</small></span><svg aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            </button>
+            <button class="destination-link" type="button" data-view="explore">
+              <span class="destination-number">03</span><span><strong>Your next detour</strong><small>See all trip notes</small></span><svg aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            </button>
+          </section>
+
+          <section class="rail-prompt">
+            <span class="prompt-icon"><svg aria-hidden="true"><use href="#icon-send"></use></svg></span>
+            <h2>Been somewhere lovely?</h2>
+            <p>Your little tip could make someone’s trip.</p>
+            <button class="text-button" type="button" data-view="create">Share a note <span aria-hidden="true">→</span></button>
+          </section>
+
+          <footer class="rail-footer">Vonderlust · Travel, shared slowly</footer>
+        </aside>
+      </main>
+
+      <nav class="mobile-nav" aria-label="Primary navigation">
+        <button class="nav-item active" type="button" data-view="discover" aria-label="Discover" aria-current="page"><svg aria-hidden="true"><use href="#icon-home"></use></svg></button>
+        <button class="nav-item" type="button" data-view="search" aria-label="Search"><svg aria-hidden="true"><use href="#icon-search"></use></svg></button>
+        <button class="nav-item" type="button" data-view="explore" aria-label="Explore"><svg aria-hidden="true"><use href="#icon-compass"></use></svg></button>
+        <button class="nav-item" type="button" data-view="saved" aria-label="Saved"><svg aria-hidden="true"><use href="#icon-bookmark"></use></svg></button>
+        <button class="nav-item" type="button" data-view="profile" aria-label="Your profile"><svg aria-hidden="true"><use href="#icon-user"></use></svg></button>
       </nav>
-    </aside>
+    </div>
 
-    <main>
-      <section id="discover-view" class="view active">
-        <div id="stories" class="stories"></div>
-        <div id="feed" class="feed"></div>
-        <button id="load-more" class="secondary-button" hidden>Load more</button>
-      </section>
+    <div id="story-modal" class="story-modal" role="dialog" aria-modal="true" aria-labelledby="story-modal-title" hidden>
+      <button id="story-close" class="story-close" type="button" aria-label="Close story"><svg aria-hidden="true"><use href="#icon-close"></use></svg></button>
+      <div class="story-modal-card">
+        <img id="story-modal-image" alt="" />
+        <div class="story-modal-shade"></div>
+        <div class="story-modal-copy"><p id="story-modal-place" class="eyebrow">A travel note</p><h2 id="story-modal-title"></h2><p id="story-modal-name"></p></div>
+      </div>
+    </div>
 
-      <section id="search-view" class="view">
-        <div class="search-box">
-          <h1>Search Vonderlust</h1>
-          <input id="search-input" type="search" placeholder="Search places or travellers" autocomplete="off" />
-        </div>
-        <div id="search-results" class="grid"></div>
-      </section>
-
-      <section id="explore-view" class="view">
-        <h1>Explore</h1>
-        <div id="explore-grid" class="explore-grid"></div>
-      </section>
-
-      <section id="create-view" class="view">
-        <h1>Share a trip</h1>
-        <form id="create-form" class="create-form" novalidate>
-          <label>Your username
-            <input id="create-username" name="username" required minlength="3" maxlength="30"
-                   pattern="[a-z0-9._]{3,30}" placeholder="e.g. meera.goes" autocomplete="username" />
-          </label>
-          <label>Location
-            <input id="create-location" name="location" maxlength="80" placeholder="Where was this?" />
-          </label>
-          <label>Caption
-            <textarea id="create-caption" name="caption" maxlength="2200" rows="3" placeholder="Tell travellers about it"></textarea>
-          </label>
-          <button id="create-submit" class="primary-button" type="submit">Share</button>
-          <p id="create-status" class="form-status" role="status" aria-live="polite"></p>
-        </form>
-      </section>
-
-      <section id="saved-view" class="view">
-        <h1>Saved</h1>
-        <div id="saved-grid" class="grid"></div>
-      </section>
-
-      <section id="profile-view" class="view">
-        <div class="profile-header">
-          <div id="profile-avatar" class="profile-avatar">?</div>
-          <div><h1 id="profile-name">Your profile</h1><p id="profile-bio">Share a trip to start your profile.</p></div>
-        </div>
-        <div id="profile-grid" class="explore-grid"></div>
-      </section>
-    </main>
-
-    <div id="toast" class="toast" role="alert" hidden></div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     {{ app_config|json_script:"app-config" }}
     <script src="{% static 'app.js' %}"></script>
