@@ -438,6 +438,15 @@ h1, h2, p { overflow-wrap: anywhere; }
 .post-art-copy strong { display: block; font-family: var(--serif); font-size: clamp(24px, 4vw, 38px); font-weight: 500; letter-spacing: -.8px; line-height: 1.05; }
 .post-art-caption { display: block; margin-top: 8px; font-size: 11px; opacity: .9; }
 
+.post-media-image, .post-media-video {
+  display: block;
+  width: 100%;
+  background: #f0f1eb;
+}
+.post-media-image { aspect-ratio: 1.72; object-fit: cover; }
+.post-media-video { aspect-ratio: 16 / 9; max-height: 70vh; object-fit: contain; }
+.media-unavailable { display: grid; min-height: 220px; place-items: center; background: #f0f1eb; color: var(--muted); font-size: 13px; }
+
 .post-body { padding: 13px 16px 15px; }
 .post-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .post-action-group { display: flex; align-items: center; gap: 17px; }
@@ -464,6 +473,17 @@ h1, h2, p { overflow-wrap: anywhere; }
 .post-likes { margin: 6px 0 5px; font-size: 12px; font-weight: 750; }
 .post-caption { margin: 0; color: #50564c; font-size: 13px; line-height: 1.65; }
 .post-caption strong { color: var(--ink); }
+.post-media-tools { display: grid; gap: 7px; margin-top: 13px; border-top: 1px solid #f0f0eb; padding-top: 11px; }
+.post-media-tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.media-management-button { min-height: 34px; border: 1px solid #dfe4d9; border-radius: 8px; background: #fff; color: var(--green-dark); padding: 0 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+.media-management-button:hover { background: var(--green-soft); }
+.media-management-button.destructive { color: #a83e38; }
+.media-management-button:disabled, .media-status-control select:disabled { cursor: wait; opacity: .55; }
+.media-status-control { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; }
+.media-status-control select { min-height: 32px; border: 1px solid #dfe4d9; border-radius: 8px; background: #fff; color: var(--ink); padding: 0 7px; font-size: 11px; }
+.post-media-status { min-height: 1em; margin: 0; color: var(--muted); font-size: 11px; }
+.post-media-status.error { color: #a83e38; }
+.post-media-status.ok { color: var(--green); }
 
 .secondary-button {
   display: block;

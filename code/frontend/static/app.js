@@ -3,6 +3,7 @@
 const configNode = document.getElementById("app-config");
 const CONFIG = configNode ? JSON.parse(configNode.textContent) : {};
 const API = String(CONFIG.apiBase || "/api").replace(/\/+$/, "");
+const MEDIA_ACCEPT = "image/*,video/mp4,video/webm,video/quicktime";
 const $ = (selector) => document.querySelector(selector);
 
 const store = {
@@ -72,7 +73,13 @@ function escapeHtml(value) {
 
 function safeUrl(value) {
   if (typeof value !== "string" || !value) return "";
-  if (value.startsWith("/") && !value.startsWith("//")) return value;
+  if (value.startsWith("/api/")) {
+    const relativeUrl = new URL(value, "https://vonderlust.invalid");
+    return relativeUrl.origin === "https://vonderlust.invalid"
+      && relativeUrl.pathname.startsWith("/api/")
+      ? value
+      : "";
+  }
   try {
     const url = new URL(value);
     return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
@@ -108,6 +115,14 @@ function emptyState(title, message, retry = "") {
   return `<div class="empty-state"><strong>${escapeHtml(title)}</strong><p>${escapeHtml(message)}</p>${retry}</div>`;
 }
 
+function postMediaUrl(post) {
+  const key = typeof post.mediaKey === "string" ? post.mediaKey : "";
+  const relativeUrl = key
+    ? `${API}/media/${key.split("/").map(encodeURIComponent).join("/")}`
+    : "";
+  return safeUrl(post.mediaUrl) || safeUrl(relativeUrl);
+}
+
 function postCard(post) {
   const id = String(post.id);
   const username = String(post.username || "traveller");
@@ -117,7 +132,48 @@ function postCard(post) {
   const scene = Math.abs(Number(post.id) || 0) % 4;
   const isLiked = liked.has(id);
   const isSaved = saved.has(id);
+  const mediaUrl = postMediaUrl(post);
+  const hasImage = post.mediaType === "image";
+  const hasVideo = post.mediaType === "video";
+  const hasMedia = hasImage || hasVideo;
+  const isOwner = Boolean(store.get("username", "") && store.get("username", "") === username);
   postsById.set(id, { ...post, username, location, caption, likes: likesCount });
+
+  let mediaMarkup;
+  if (mediaUrl && hasVideo) {
+    mediaMarkup = `<video class="post-media-video" controls playsinline preload="metadata" src="${escapeHtml(mediaUrl)}"></video>`;
+  } else if (mediaUrl && hasImage) {
+    mediaMarkup = `<img class="post-media-image" src="${escapeHtml(mediaUrl)}" alt="Travel photo from ${escapeHtml(location)}" loading="lazy" />`;
+  } else if (hasMedia) {
+    mediaMarkup = '<div class="media-unavailable" role="status">This media is unavailable.</div>';
+  } else {
+    mediaMarkup = `
+      <div class="post-art scene-${scene}" data-scene="${scene}" role="img" aria-label="Illustrated travel postcard from ${escapeHtml(location)}">
+        <div class="post-art-copy">
+          <span class="post-art-kicker">Vonderlust field notes</span>
+          <strong>${escapeHtml(location)}</strong>
+          <span class="post-art-caption">A place worth remembering</span>
+        </div>
+      </div>`;
+  }
+  const mediaTools = isOwner ? `
+    <div class="post-media-tools" aria-label="Manage your post">
+      <div class="post-media-tool-row">
+        <input type="file" data-media-input accept="${MEDIA_ACCEPT}" hidden />
+        <button class="media-management-button" type="button" data-media-action="replace">Replace media</button>
+        ${post.mediaKey ? `
+          <label class="media-status-control">S3 status
+            <select data-media-status aria-label="S3 media status">
+              <option value="published" ${post.status === "archived" ? "" : "selected"}>Published</option>
+              <option value="archived" ${post.status === "archived" ? "selected" : ""}>Archived</option>
+            </select>
+          </label>
+          <button class="media-management-button" type="button" data-media-action="tags">Update media tags</button>
+        ` : ""}
+        <button class="media-management-button destructive" type="button" data-media-action="delete">Delete post &amp; media</button>
+      </div>
+      <p class="post-media-status" role="status" aria-live="polite"></p>
+    </div>` : "";
 
   return `
     <article class="post-card" data-post-id="${escapeHtml(id)}">
@@ -131,13 +187,7 @@ function postCard(post) {
         </div>
         <span class="more-button" aria-hidden="true">${icon("more")}</span>
       </header>
-      <div class="post-art scene-${scene}" data-scene="${scene}" role="img" aria-label="Illustrated travel postcard from ${escapeHtml(location)}">
-        <div class="post-art-copy">
-          <span class="post-art-kicker">Vonderlust field notes</span>
-          <strong>${escapeHtml(location)}</strong>
-          <span class="post-art-caption">A place worth remembering</span>
-        </div>
-      </div>
+      ${mediaMarkup}
       <div class="post-body">
         <div class="post-actions">
           <div class="post-action-group">
@@ -152,6 +202,7 @@ function postCard(post) {
         </div>
         <p class="post-likes">${likesCount.toLocaleString()} travellers inspired</p>
         <p class="post-caption"><strong>${escapeHtml(username)}</strong> ${escapeHtml(caption)}</p>
+        ${mediaTools}
       </div>
     </article>`;
 }
@@ -390,6 +441,86 @@ function setStatus(message, kind = "") {
   element.className = `form-status ${kind}`;
 }
 
+function setPostMediaStatus(article, message, kind = "") {
+  const status = article.querySelector(".post-media-status");
+  if (!status) return;
+  status.textContent = message;
+  status.className = `post-media-status ${kind}`;
+}
+
+function setPostMediaControlsDisabled(article, disabled) {
+  article.querySelectorAll("[data-media-action], [data-media-status]").forEach((control) => {
+    control.disabled = disabled;
+  });
+}
+
+async function replacePostMedia(article, input) {
+  const file = input.files?.[0];
+  if (!file) return;
+  const id = article.dataset.postId;
+  const formData = new FormData();
+  formData.append("media", file);
+  setPostMediaControlsDisabled(article, true);
+  setPostMediaStatus(
+    article,
+    file.type.startsWith("video/") ? "Uploading video to media storage…" : "Uploading image to media storage…",
+  );
+  try {
+    await api(`/posts/${encodeURIComponent(id)}`, { method: "PUT", body: formData });
+    setPostMediaStatus(article, "Media uploaded. Refreshing your trip…", "ok");
+    try {
+      await loadFeed();
+    } catch (error) {
+      toast(`Media was replaced, but the feed could not refresh: ${error.message}`);
+    }
+  } catch (error) {
+    setPostMediaStatus(article, error.message, "error");
+  } finally {
+    input.value = "";
+    setPostMediaControlsDisabled(article, false);
+  }
+}
+
+async function updatePostMediaTags(article) {
+  const id = article.dataset.postId;
+  const status = article.querySelector("[data-media-status]")?.value;
+  if (!status) return;
+  setPostMediaControlsDisabled(article, true);
+  setPostMediaStatus(article, "Updating S3 media tags…");
+  try {
+    await api(`/posts/${encodeURIComponent(id)}/media-tags`, {
+      method: "PATCH",
+      json: { status },
+    });
+    setPostMediaStatus(article, "S3 media tags updated.", "ok");
+  } catch (error) {
+    setPostMediaStatus(article, error.message, "error");
+  } finally {
+    setPostMediaControlsDisabled(article, false);
+  }
+}
+
+async function deletePost(article) {
+  const id = article.dataset.postId;
+  if (!window.confirm("Delete this post and its attached S3 media? This cannot be undone.")) return;
+  setPostMediaControlsDisabled(article, true);
+  setPostMediaStatus(article, "Deleting post and attached media…");
+  try {
+    await api(`/posts/${encodeURIComponent(id)}`, { method: "DELETE" });
+    postsById.delete(id);
+    saved.delete(id);
+    store.set("saved", [...saved]);
+    article.remove();
+    if (!$("#feed").querySelector(".post-card")) {
+      $("#feed").innerHTML = emptyState("The road is wide open", "Be the first to leave a travel note.");
+    }
+    toast("Post and attached media deleted.");
+  } catch (error) {
+    setPostMediaStatus(article, error.message, "error");
+    setPostMediaControlsDisabled(article, false);
+  }
+}
+
 document.addEventListener("click", (event) => {
   const target = event.target instanceof Element ? event.target : null;
   if (!target) return;
@@ -438,6 +569,23 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  const mediaAction = target.closest("[data-media-action]");
+  if (mediaAction) {
+    const article = mediaAction.closest(".post-card");
+    if (mediaAction.dataset.mediaAction === "replace") {
+      const input = article?.querySelector("[data-media-input]");
+      if (input) {
+        input.value = "";
+        input.click();
+      }
+    } else if (mediaAction.dataset.mediaAction === "tags" && article) {
+      updatePostMediaTags(article);
+    } else if (mediaAction.dataset.mediaAction === "delete" && article) {
+      deletePost(article);
+    }
+    return;
+  }
+
   const storyButton = target.closest("[data-story-index]");
   if (storyButton) {
     openStory(Number(storyButton.dataset.storyIndex), storyButton);
@@ -446,6 +594,15 @@ document.addEventListener("click", (event) => {
 
   const postTile = target.closest("[data-open-post]");
   if (postTile) openPost(postTile.dataset.openPost);
+});
+
+document.addEventListener("change", (event) => {
+  const input = event.target instanceof HTMLInputElement
+    ? event.target.closest("[data-media-input]")
+    : null;
+  if (!input) return;
+  const article = input.closest(".post-card");
+  if (article) replacePostMedia(article, input);
 });
 
 $("#search-input").addEventListener("input", (event) => scheduleSearch(event.target.value.trim()));
@@ -489,12 +646,22 @@ $("#create-form").addEventListener("submit", async (event) => {
   }
 
   const submit = $("#create-submit");
+  const mediaFile = $("#create-media").files[0];
   submit.disabled = true;
-  setStatus("Sharing your trip…");
+  setStatus(mediaFile?.type.startsWith("video/")
+    ? "Uploading video and sharing your trip…"
+    : mediaFile
+      ? "Uploading image and sharing your trip…"
+      : "Sharing your trip…");
   try {
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("location", location);
+    formData.append("caption", caption);
+    if (mediaFile) formData.append("media", mediaFile);
     await api("/posts", {
       method: "POST",
-      json: { username, location, caption },
+      body: formData,
     });
     store.set("username", username);
     updateRailProfile(username);

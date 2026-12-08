@@ -1,7 +1,16 @@
 """Post storage and business rules."""
-from sqlalchemy import and_, case, insert, or_, select, update
+from sqlalchemy import and_, case, delete, insert, or_, select, update
 
 from .db import posts
+
+UPDATABLE_FIELDS = frozenset({
+    "username",
+    "location",
+    "caption",
+    "media_key",
+    "media_type",
+    "media_content_type",
+})
 
 
 class PostRepository:
@@ -18,6 +27,9 @@ class PostRepository:
             "likes": row["likes"],
             "status": row["status"],
             "createdAt": row["created_at"].isoformat() if row["created_at"] else None,
+            "mediaKey": row["media_key"],
+            "mediaType": row["media_type"],
+            "mediaContentType": row["media_content_type"],
         }
 
     def _list(self, conn, where, limit, before_id=None):
@@ -63,12 +75,54 @@ class PostRepository:
 
     # ---------- writes ----------
 
-    def create(self, username, location, caption):
+    def create(
+        self,
+        username,
+        location,
+        caption,
+        *,
+        media_key=None,
+        media_type=None,
+        media_content_type=None,
+    ):
         with self.engine.begin() as conn:
-            post_id = conn.execute(insert(posts).values(
-                username=username, location=location, caption=caption, status="published",
-            )).inserted_primary_key[0]
+            result = conn.execute(
+                insert(posts).values(
+                    username=username,
+                    location=location,
+                    caption=caption,
+                    status="published",
+                    media_key=media_key,
+                    media_type=media_type,
+                    media_content_type=media_content_type,
+                )
+            )
+            post_id = result.inserted_primary_key[0]
         return post_id
+
+    def update_post(self, post_id, **changes):
+        unsupported_fields = set(changes) - UPDATABLE_FIELDS
+        if unsupported_fields:
+            fields = ", ".join(sorted(unsupported_fields))
+            raise ValueError(f"Unsupported post fields: {fields}")
+        if not changes:
+            return self.get(post_id)
+
+        with self.engine.begin() as conn:
+            row = conn.execute(
+                update(posts)
+                .where(posts.c.id == post_id)
+                .values(**changes)
+                .returning(posts)
+            ).mappings().first()
+        return None if row is None else self._serialize(row)
+
+    def delete_post(self, post_id):
+        with self.engine.begin() as conn:
+            row = conn.execute(
+                delete(posts).where(posts.c.id == post_id).returning(posts)
+            ).mappings().first()
+        return None if row is None else self._serialize(row)
 
     def change_likes(self, post_id, delta):
         with self.engine.begin() as conn:

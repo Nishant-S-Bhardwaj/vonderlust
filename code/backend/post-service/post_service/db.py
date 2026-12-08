@@ -12,6 +12,7 @@ from sqlalchemy import (
     Table,
     Text,
     func,
+    inspect,
     insert,
     select,
 )
@@ -29,6 +30,9 @@ posts = Table(
     Column("username", String(30), nullable=False),
     Column("location", String(80), nullable=False, server_default=""),
     Column("caption", Text, nullable=False, server_default=""),
+    Column("media_key", String(255), nullable=True),
+    Column("media_type", String(16), nullable=True),
+    Column("media_content_type", String(80), nullable=True),
     Column("likes", Integer, nullable=False, server_default="0"),
     # Kept for compatibility with existing rows; new posts are published immediately.
     Column("status", String(16), nullable=False, server_default="published"),
@@ -61,8 +65,30 @@ def seed(conn):
     log.info("seeded demo posts")
 
 
+def _ensure_media_columns(conn):
+    existing_columns = {column["name"] for column in inspect(conn).get_columns(posts.name)}
+    preparer = conn.dialect.identifier_preparer
+    table_name = preparer.quote(posts.name)
+
+    for column in (posts.c.media_key, posts.c.media_type, posts.c.media_content_type):
+        if column.name in existing_columns:
+            continue
+        column_name = preparer.quote(column.name)
+        column_type = column.type.compile(dialect=conn.dialect)
+        conn.exec_driver_sql(
+            f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_type}"
+        )
+        existing_columns.add(column.name)
+
+
 def migrate(engine, with_seed=True):
-    init_schema(engine, metadata, lock_id=71001, after=seed if with_seed else None)
+    def initialize(conn):
+        # create_all does not add columns to an existing table.
+        _ensure_media_columns(conn)
+        if with_seed:
+            seed(conn)
+
+    init_schema(engine, metadata, lock_id=71001, after=initialize)
 
 
 def main(argv):

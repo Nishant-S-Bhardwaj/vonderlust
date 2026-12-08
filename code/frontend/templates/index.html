@@ -139,6 +139,10 @@
                 <textarea id="create-caption" name="caption" maxlength="2200" rows="5" placeholder="The best part, the unexpected turn, or the place you still think about."></textarea>
                 <span class="field-help"><span id="caption-count">0</span>/2,200</span>
               </label>
+              <label for="create-media">Add a photo or video
+                <input id="create-media" name="media" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" />
+                <span class="field-help">Choose one image or video to attach to your trip.</span>
+              </label>
               <button id="create-submit" class="primary-button" type="submit">Share your trip <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></button>
               <p id="create-status" class="form-status" role="status" aria-live="polite"></p>
             </form>
