@@ -47,7 +47,7 @@ trustedProxyHops: 2
 
 ingress:
   className: traefik
-  hostname: vonderlust-lab-alb-1984236035.ap-south-1.elb.amazonaws.com
+  hostname: vonderlust-lab-alb-2079957364.ap-south-1.elb.amazonaws.com
 
 podDisruptionBudget:
   enabled: false
