@@ -25,6 +25,8 @@ postService:
   image:
     repository: vonderlust-post-service
   port: 5001
+  awsS3Bucket: vonderlust-lab-media-ap-south-1
+  awsRegion: ap-south-1
   # Extra gunicorn flags appended to the image defaults (bind/workers/threads).
   gunicornArgs: ""
   rateLimitPerHour: 30

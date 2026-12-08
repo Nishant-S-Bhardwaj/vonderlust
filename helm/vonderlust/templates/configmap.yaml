@@ -21,3 +21,5 @@ data:
   SEED_DEMO_DATA: {{ .Values.postService.seedDemoData | toString | quote }}
   CORS_ORIGINS: {{ .Values.corsOrigins | quote }}
   TRUSTED_PROXY_HOPS: {{ .Values.trustedProxyHops | quote }}
+  AWS_S3_BUCKET: {{ .Values.postService.awsS3Bucket | quote }}
+  AWS_REGION: {{ .Values.postService.awsRegion | quote }}
