@@ -1,0 +1,62 @@
+name: deploy
+
+on:
+  workflow_run:
+    workflows: ["ci.yml"]
+    types:
+      - completed
+
+permissions:
+  contents: write
+
+jobs:
+  push-tag-to-values:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout deploy branch
+        uses: actions/checkout@v5
+        with:
+          ref: deploy
+
+      - name: Update image.tag in values.yaml and push to deploy
+        env:
+          NEW_TAG: ${{ github.event.workflow_run.head_sha }}
+          VALUES_FILE: <path-to-values.yaml>
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          python3 - <<'PY'
+          import os, re
+
+          path = os.environ["VALUES_FILE"]
+          new_tag = os.environ["NEW_TAG"]
+
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          updated, count = re.subn(
+              r'(^image:\s*\n(?:[ \t]+.*\n)*?[ \t]+tag:\s*)["\']?[^\s"\'#]+["\']?',
+              rf'\g<1>{new_tag}',
+              content,
+              count=1,
+              flags=re.MULTILINE,
+          )
+
+          if count == 0:
+              raise SystemExit(f"Could not find image.tag in {path}")
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(updated)
+          PY
+
+          if git diff --quiet -- "$VALUES_FILE"; then
+            echo "No changes to $VALUES_FILE"
+            exit 0
+          fi
+
+          git add "$VALUES_FILE"
+          git commit -m "chore(vonderlust): update image tag to ${NEW_TAG}"
+          git pull --rebase origin deploy
+          git push origin deploy
