@@ -24,3 +24,49 @@ spec:
                 name: {{ include "vonderlust.componentName" (list $ "frontend") }}
                 port:
                   number: {{ .Values.frontend.port }}
+{{- if .Values.ingress.grafana.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "vonderlust.fullname" . }}-grafana
+  namespace: {{ .Values.ingress.grafana.namespace | default "monitoring" }}
+  labels:
+    {{- include "vonderlust.labels" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className | quote }}
+  rules:
+    - host: {{ required "Set ingress.hostname to the hostname used to access Vonderlust" .Values.ingress.hostname | quote }}
+      http:
+        paths:
+          - path: {{ .Values.ingress.grafana.path | default "/grafana" }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.ingress.grafana.serviceName | default "kube-prom-grafana" }}
+                port:
+                  number: {{ .Values.ingress.grafana.servicePort | default 80 }}
+{{- end }}
+{{- if .Values.ingress.argocd.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "vonderlust.fullname" . }}-argocd
+  namespace: {{ .Values.ingress.argocd.namespace | default "argocd" }}
+  labels:
+    {{- include "vonderlust.labels" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className | quote }}
+  rules:
+    - host: {{ required "Set ingress.hostname to the hostname used to access Vonderlust" .Values.ingress.hostname | quote }}
+      http:
+        paths:
+          - path: {{ .Values.ingress.argocd.path | default "/argocd" }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.ingress.argocd.serviceName | default "argocd-server" }}
+                port:
+                  number: {{ .Values.ingress.argocd.servicePort | default 80 }}
+{{- end }}

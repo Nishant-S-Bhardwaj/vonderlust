@@ -48,6 +48,18 @@ trustedProxyHops: 2
 ingress:
   className: traefik
   hostname: vonderlust-lab-alb-2079957364.ap-south-1.elb.amazonaws.com
+  grafana:
+    enabled: true
+    namespace: monitoring
+    path: /grafana
+    serviceName: kube-prom-grafana
+    servicePort: 80
+  argocd:
+    enabled: true
+    namespace: argocd
+    path: /argocd
+    serviceName: argocd-server
+    servicePort: 80
 
 podDisruptionBudget:
   enabled: false
