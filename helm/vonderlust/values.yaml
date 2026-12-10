@@ -5,7 +5,7 @@ fullnameOverride: ""
 # commit SHA for production releases.
 image:
   registry: ghcr.io/nishant-s-bhardwaj
-  tag: latest
+  tag: e7b49be26acb5e7c13e50d51a4940947d015dfa5
   pullPolicy: Always
 imagePullSecrets: []
 
@@ -25,6 +25,8 @@ postService:
   image:
     repository: vonderlust-post-service
   port: 5001
+  awsS3Bucket: vonderlust-lab-media-ap-south-1
+  awsRegion: ap-south-1
   # Extra gunicorn flags appended to the image defaults (bind/workers/threads).
   gunicornArgs: ""
   rateLimitPerHour: 30
